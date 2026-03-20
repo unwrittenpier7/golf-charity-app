@@ -32,11 +32,16 @@ type DrawResultRecord = {
   rejection_reason?: string | null;
   matched_numbers?: unknown;
   score_snapshot?: unknown;
-  draw_entries?: {
-    draw_id: string;
-    user_id: string;
-    score_snapshot?: unknown;
-  };
+  draw_entries?:
+    | {
+        draw_id: string;
+        user_id: string;
+        score_snapshot?: unknown;
+      }
+    | {
+        draw_id: string;
+        user_id: string;
+      }[];
 };
 
 const coerceNumberArray = (value: unknown): number[] => {
@@ -192,6 +197,22 @@ const getResultsForDraw = async (drawId: string) => {
 
   assertNoDbError(error, "Failed to fetch draw results");
   return (data ?? []) as DrawResultRecord[];
+};
+
+const getDrawIdFromRelation = (drawEntries: DrawResultRecord["draw_entries"]) => {
+  if (Array.isArray(drawEntries)) {
+    return drawEntries[0]?.draw_id ?? null;
+  }
+
+  return drawEntries?.draw_id ?? null;
+};
+
+const getUserIdFromRelation = (drawEntries: DrawResultRecord["draw_entries"]) => {
+  if (Array.isArray(drawEntries)) {
+    return drawEntries[0]?.user_id ?? null;
+  }
+
+  return drawEntries?.user_id ?? null;
 };
 
 export const drawService = {
@@ -354,7 +375,7 @@ export const drawService = {
       draw: data,
       results: results.map((result) => ({
         id: result.id,
-        userId: result.draw_entries?.user_id,
+        userId: getUserIdFromRelation(result.draw_entries),
         matchesCount: result.matches_count,
         tier: result.tier,
         prizeAmount: Number(result.prize_amount),
@@ -376,7 +397,7 @@ export const drawService = {
 
     const winnings = (data ?? []).map((result) => ({
       id: result.id,
-      drawId: (result.draw_entries as { draw_id: string }).draw_id,
+      drawId: getDrawIdFromRelation(result.draw_entries),
       matchesCount: result.matches_count,
       tier: result.tier,
       prizeAmount: Number(result.prize_amount),

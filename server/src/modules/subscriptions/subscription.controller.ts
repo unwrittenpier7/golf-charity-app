@@ -1,5 +1,14 @@
 import { Request, Response } from "express";
+import { ApiError } from "../../utils/ApiError.js";
 import { subscriptionService } from "./subscription.service.js";
+
+const getRouteParam = (value: string | string[] | undefined, name: string) => {
+  if (typeof value !== "string") {
+    throw new ApiError(400, `Invalid ${name}`);
+  }
+
+  return value;
+};
 
 export const subscriptionController = {
   async listPlans(_req: Request, res: Response) {
@@ -25,7 +34,7 @@ export const subscriptionController = {
   async cancel(req: Request, res: Response) {
     const subscription = await subscriptionService.cancelSubscription(
       req.user!.id,
-      req.params.subscriptionId
+      getRouteParam(req.params.subscriptionId, "subscriptionId")
     );
     res.status(200).json({ subscription });
   }

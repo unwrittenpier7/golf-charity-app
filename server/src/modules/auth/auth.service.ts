@@ -26,7 +26,7 @@ export const authService = {
 
     const passwordHash = await bcrypt.hash(input.password, 10);
 
-    const { data: user, error } = await supabase
+    const { data, error } = await supabase
       .from("users")
       .insert({
         email: input.email.toLowerCase(),
@@ -40,6 +40,11 @@ export const authService = {
       .single();
 
     assertNoDbError(error, "Failed to create user");
+    const user = data as Pick<UserRecord, "id" | "role"> | null;
+
+    if (!user) {
+      throw new ApiError(500, "Failed to create user");
+    }
 
     const token = signToken({
       id: user.id,
